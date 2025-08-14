@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Training & Placement - Student Analysis</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 { font-size: 2.2rem; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 1rem; }
+        
+        .controls {
+            padding: 30px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.9rem;
+        }
+        
+        .form-input, .form-select {
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+        
+        .btn-info {
+            background: #0ea5e9;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #0284c7;
+            transform: translateY(-1px);
+        }
+        
+        .download-section {
+            padding: 20px 30px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 20px 30px;
+            background: white;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #6b7280;
+            font-weight: 500;
+        }
+        
+        .results {
+            padding: 0 30px 30px;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        .results-table th {
+            background: #f8fafc;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+            white-space: nowrap;
+        }
+        
+        .results-table td {
+            padding: 12px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        .results-table tr:hover {
+            background: #f8fafc;
+        }
+        
+        .student-id {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .cgpa-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+        
+        .cgpa-excellent { background: #dcfce7; color: #166534; }
+        .cgpa-good { background: #dbeafe; color: #1e40af; }
+        .cgpa-average { background: #fef3c7; color: #92400e; }
+        .cgpa-poor { background: #fecaca; color: #dc2626; }
+        
+        .backlog-badge {
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            text-align: center;
+            min-width: 30px;
+        }
+        
+        .backlog-none { background: #dcfce7; color: #166534; }
+        .backlog-few { background: #fef3c7; color: #92400e; }
+        .backlog-many { background: #fecaca; color: #dc2626; }
+        
+        .eligible { 
+            color: #166534; 
+            font-weight: bold;
+        }
+        
+        .not-eligible { 
+            color: #dc2626; 
+            font-weight: bold;
+        }
+        
+        .not-assessed { 
+            color: #6b7280; 
+            font-weight: normal;
+            font-style: italic;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show { transform: translateX(0); }
+        .notification.success { background: #10b981; }
+        .notification.error { background: #ef4444; }
+        .notification.info { background: #3b82f6; }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+        
+        .hidden { display: none; }
+        
+        @media (max-width: 768px) {
+            .input-row {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .results-table th,
+            .results-table td {
+                padding: 8px 6px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎓 Training & Placement Analysis</h1>
+            <p>Student Performance & Eligibility Dashboard</p>
+        </div>
+        
+        <!-- Controls -->
+        <div class="controls">
+            <div class="input-row">
+                <div class="form-group">
+                    <label class="form-label">From Register Number</label>
+                    <input type="text" class="form-input" id="startReg" placeholder="e.g. 23B81A1201" value="23B81A1201">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">To Register Number</label>
+                    <input type="text" class="form-input" id="endReg" placeholder="e.g. 23B81A1266" value="23B81A1266">
+                </div>
+                
+                <button class="btn btn-primary" onclick="fetchStudents()">
+                    🔍 Get Students
+                </button>
+                
+                <div class="form-group">
+                    <label class="form-label">Min CGPA (>=)</label>
+                    <input type="number" class="form-input" id="minCgpa" placeholder="6.0" step="0.1" min="0" max="10">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Max Backlogs (<=)</label>
+                    <input type="number" class="form-input" id="maxBacklogs" placeholder="3" min="0" max="20">
+                </div>
+                
+                <button class="btn btn-success" onclick="applyFilters()">
+                    📊 Apply Filters
+                </button>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="stats hidden" id="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalStudents">0</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="eligibleCount">-</div>
+                <div class="stat-label">Eligible</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="avgCgpa">0.00</div>
+                <div class="stat-label">Average CGPA</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="zeroBacklogs">0</div>
+                <div class="stat-label">Zero Backlogs</div>
+            </div>
+        </div>
+        
+        <!-- Results -->
+        <div class="results">
+            <div class="loading" id="loading">
+                <h3>Ready to fetch student data</h3>
+                <p>Enter register number range above and click "Get Students"</p>
+            </div>
+            
+            <div class="table-container hidden" id="tableContainer">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Branch</th>
+                            <th>CGPA</th>
+                            <th>Backlogs</th>
+                            <th>Eligible</th>
+                            <th>Regulation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody">
+                        <!-- Results will be loaded here -->
+                    </tbody>
+                </table>
+                
+                <!-- Download Section -->
+                <div class="download-section">
+                    <button class="btn btn-success" onclick="downloadExcel()">
+                        📊 Download Excel
+                    </button>
+                    <button class="btn btn-info" onclick="downloadCSV()">
+                        📄 Download CSV
+                    </button>
+                    <button class="btn btn-primary" onclick="printResults()">
+                        🖨️ Print Results
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let allStudents = [];
+        let filteredStudents = [];
+        let filtersApplied = false; // Track if filters have been applied
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type} show`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+        
+        async function fetchStudents() {
+            const startReg = document.getElementById('startReg').value.trim().toUpperCase();
+            const endReg = document.getElementById('endReg').value.trim().toUpperCase();
+            
+            if (!startReg || !endReg) {
+                showNotification('Please enter both register numbers', 'error');
+                return;
+            }
+            
+            document.getElementById('loading').innerHTML = '<h3>🔄 Fetching students...</h3><p>Please wait...</p>';
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('tableContainer').classList.add('hidden');
+            
+            try {
+                console.log(`Fetching students from ${startReg} to ${endReg}`);
+                const response = await fetch(`/api/tnp/register-range?start=${startReg}&end=${endReg}`);
+                
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('API Response:', data);
+                
+                if (data.success && data.students && data.students.length > 0) {
+                    allStudents = data.students;
+                    filteredStudents = data.students;
+                    filtersApplied = false; // Reset filter state
+                    
+                    // Clear eligibility status until filters are applied
+                    allStudents.forEach(student => {
+                        student.eligible = null; // No eligibility assessment yet
+                        student.eligibility = 'Not Assessed';
+                    });
+                    
+                    console.log(`Loaded ${data.students.length} students`);
+                    
+                    updateStats();
+                    displayStudents(filteredStudents);
+                    
+                    showNotification(`Found ${data.count || data.students.length} students! Apply filters to assess eligibility.`, 'success');
+                } else if (data.students && data.students.length === 0) {
+                    document.getElementById('loading').innerHTML = '<h3>❌ No students found</h3><p>Try a different range</p>';
+                    showNotification('No students found in range', 'warning');
+                } else {
+                    console.error('Unexpected response format:', data);
+                    document.getElementById('loading').innerHTML = '<h3>❌ No students found</h3><p>Try a different range</p>';
+                    showNotification(data.message || 'No students found in range', 'error');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                document.getElementById('loading').innerHTML = '<h3>❌ Error loading data</h3><p>' + error.message + '</p>';
+                showNotification('Error: ' + error.message, 'error');
+        }
+        }
+        
+        function applyFilters() {
+            if (allStudents.length === 0) {
+                showNotification('Please fetch students first', 'error');
+                return;
+            }
+            
+            const minCgpa = parseFloat(document.getElementById('minCgpa').value) || 0;
+            const maxBacklogs = parseInt(document.getElementById('maxBacklogs').value) || 999;
+            
+            // Filter logic: CGPA >= minCgpa AND Backlogs <= maxBacklogs
+            // Only show ELIGIBLE students (those who meet BOTH criteria)
+            filteredStudents = allStudents.filter(student => {
+                const meetsCgpaCriteria = student.cgpa >= minCgpa;
+                const meetsBacklogCriteria = student.backlogs <= maxBacklogs;
+                
+                // Student must pass BOTH criteria to be included (eligible)
+                return meetsCgpaCriteria && meetsBacklogCriteria;
+            });
+            
+            // Mark all filtered students as "Eligible" since they passed BOTH criteria
+            filteredStudents.forEach(student => {
+                student.eligible = true;
+                student.eligibility = 'Eligible';
+            });
+            
+            filtersApplied = true; // Mark that filters have been applied
+            
+            updateStats();
+            displayStudents(filteredStudents);
+            
+            if (filteredStudents.length === 0) {
+                showNotification(`No eligible students found with CGPA >= ${minCgpa} AND Backlogs <= ${maxBacklogs}`, 'warning');
+            } else {
+                showNotification(`${filteredStudents.length} eligible students meet criteria: CGPA >= ${minCgpa} AND Backlogs <= ${maxBacklogs}`, 'success');
+            }
+        }
+        
+        function updateStats() {
+            const total = filteredStudents.length;
+            const eligible = filtersApplied ? filteredStudents.filter(s => s.eligible === true).length : 0;
+            const avgCgpa = total > 0 ? (filteredStudents.reduce((sum, s) => sum + s.cgpa, 0) / total).toFixed(2) : '0.00';
+            const zeroBacklogs = filteredStudents.filter(s => s.backlogs === 0).length;
+            
+            document.getElementById('totalStudents').textContent = total;
+            document.getElementById('eligibleCount').textContent = filtersApplied ? eligible : '-';
+            document.getElementById('avgCgpa').textContent = avgCgpa;
+            document.getElementById('zeroBacklogs').textContent = zeroBacklogs;
+            document.getElementById('avgCgpa').textContent = avgCgpa;
+            document.getElementById('zeroBacklogs').textContent = zeroBacklogs;
+            
+            document.getElementById('stats').classList.remove('hidden');
+        }
+        
+        function displayStudents(students) {
+            const tbody = document.getElementById('resultsBody');
+            tbody.innerHTML = '';
+            
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="student-id">${student.student_id}</span></td>
+                    <td>${student.branch_name || student.branch || 'N/A'}</td>
+                    <td><span class="cgpa-badge ${getCgpaClass(student.cgpa)}">${student.cgpa}</span></td>
+                    <td><span class="backlog-badge ${getBacklogClass(student.backlogs)}">${student.backlogs}</span></td>
+                    <td><span class="${getEligibilityClass(student)}">${getEligibilityText(student)}</span></td>
+                    <td>${student.regulation || 'N/A'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('tableContainer').classList.remove('hidden');
+        }
+        
+        function getEligibilityClass(student) {
+            if (student.eligible === null) return 'not-assessed';
+            return student.eligible ? 'eligible' : 'not-eligible';
+        }
+        
+        function getEligibilityText(student) {
+            if (student.eligible === null) return '⏳ Not Assessed';
+            return student.eligible ? '✅ Eligible' : '❌ Not Eligible';
+        }
+        
+        function getCgpaClass(cgpa) {
+            if (cgpa >= 8.5) return 'cgpa-excellent';
+            if (cgpa >= 7.0) return 'cgpa-good';
+            if (cgpa >= 6.0) return 'cgpa-average';
+            return 'cgpa-poor';
+        }
+        
+        function getBacklogClass(backlogs) {
+            if (backlogs === 0) return 'backlog-none';
+            if (backlogs <= 3) return 'backlog-few';
+            return 'backlog-many';
+        }
+        
+        // Auto-load data if range is pre-filled
+        window.onload = function() {
+            const startReg = document.getElementById('startReg').value;
+            const endReg = document.getElementById('endReg').value;
+            if (startReg && endReg) {
+                fetchStudents();
+            }
+        };
+        
+        // Download Functions
+        function downloadExcel() {
+            if (!filteredStudents || filteredStudents.length === 0) {
+                alert('No data to download. Please fetch students first.');
+                return;
+            }
+            
+            // Create Excel-compatible data
+            const headers = ['Student ID', 'Branch', 'CGPA', 'Backlogs', 'Eligible', 'Regulation'];
+            const data = filteredStudents.map(student => [
+                student.student_id,
+                student.branch_name || student.branch || 'N/A',
+                student.cgpa,
+                student.backlogs,
+                student.eligible ? 'Eligible' : 'Not Eligible',
+                student.regulation || 'N/A'
+            ]);
+            
+            // Convert to CSV format (Excel can open CSV)
+            const csvContent = [headers, ...data]
+                .map(row => row.map(field => `"${field}"`).join(','))
+                .join('\n');
+            
+            // Create download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `tnp_students_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification(`Downloaded ${filteredStudents.length} student records!`, 'success');
+        }
+        
+        function downloadCSV() {
+            if (!filteredStudents || filteredStudents.length === 0) {
+                alert('No data to download. Please fetch students first.');
+                return;
+            }
+            
+            const headers = ['Student ID', 'Branch', 'CGPA', 'Backlogs', 'Eligible', 'Regulation'];
+            const data = filteredStudents.map(student => [
+                student.student_id,
+                student.branch_name || student.branch || 'N/A',
+                student.cgpa,
+                student.backlogs,
+                student.eligible ? 'Eligible' : 'Not Eligible',
+                student.regulation || 'N/A'
+            ]);
+            
+            const csvContent = [headers, ...data]
+                .map(row => row.join(','))
+                .join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `tnp_data_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification(`CSV downloaded with ${filteredStudents.length} records!`, 'success');
+        }
+        
+        function printResults() {
+            if (!filteredStudents || filteredStudents.length === 0) {
+                alert('No data to print. Please fetch students first.');
+                return;
+            }
+            
+            const printWindow = window.open('', '_blank');
+            const printContent = `
+                <html>
+                <head>
+                    <title>TNP Student Analysis Report</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        h1 { text-align: center; color: #333; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #f2f2f2; font-weight: bold; }
+                        .eligible { color: green; }
+                        .not-eligible { color: red; }
+                        .summary { margin-bottom: 20px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>Training & Placement Student Analysis Report</h1>
+                    <div class="summary">
+                        <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
+                        <p><strong>Total Students:</strong> ${filteredStudents.length}</p>
+                        <p><strong>Eligible Students:</strong> ${filteredStudents.filter(s => s.eligible).length}</p>
+                        <p><strong>Average CGPA:</strong> ${(filteredStudents.reduce((sum, s) => sum + s.cgpa, 0) / filteredStudents.length).toFixed(2)}</p>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Branch</th>
+                                <th>CGPA</th>
+                                <th>Backlogs</th>
+                                <th>Eligible</th>
+                                <th>Regulation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filteredStudents.map(student => `
+                                <tr>
+                                    <td>${student.student_id}</td>
+                                    <td>${student.branch_name || student.branch || 'N/A'}</td>
+                                    <td>${student.cgpa}</td>
+                                    <td>${student.backlogs}</td>
+                                    <td class="${student.eligible ? 'eligible' : 'not-eligible'}">${student.eligible ? 'Eligible' : 'Not Eligible'}</td>
+                                    <td>${student.regulation || 'N/A'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.print();
+        }
+    </script>
+</body>
+</html>

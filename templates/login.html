@@ -231,7 +231,7 @@
     .college-logo {
       width: 120px;
       height: 120px;
-      border-radius: 24px;
+      border-radius: 50%;
       object-fit: cover;
       box-shadow: var(--shadow-xl);
       border: 4px solid rgba(255, 255, 255, 0.2);
@@ -727,7 +727,7 @@
     <!-- Left Panel - Branding -->
     <div class="brand-panel">
       <div class="college-logo-container">
-        <img src="https://via.placeholder.com/120x120/3730a3/ffffff?text=SCRCE" alt="Sir C.R. Reddy College of Engineering Logo" class="college-logo" />
+        <img src="{{ url_for('static', filename='image.png') }}" alt="Sir C.R. Reddy College of Engineering " class="college-logo" />
       </div>
       
       <div class="brand-content">
@@ -1032,11 +1032,11 @@
         
         if (response.ok) {
           const result = await response.json();
-          showNotification('Welcome! Redirecting to dashboard...', 'success');
+          showNotification('Welcome! Redirecting to Training & Placement Portal...', 'success');
           
-          // Smooth transition to dashboard
+          // Smooth transition to TNP dashboard (TNP-only app)
           setTimeout(() => {
-            window.location.href = '/';
+            window.location.href = 'http://127.0.0.1:5001/training-placement';
           }, 1500);
           return;
           

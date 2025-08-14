@@ -45,11 +45,72 @@
             margin-bottom: 2rem;
         }
 
+        /* Step-by-step interface styles */
+        .step-section {
+            border: 2px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .step-section.active {
+            border-color: var(--primary-color);
+            background: rgba(99, 102, 241, 0.02);
+        }
+
+        .step-section.completed {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.02);
+        }
+
+        .step-title {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .step-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 0.875rem;
+        }
+
+        .step-section.completed .step-number {
+            background: #10b981;
+        }
+
+        .range-info {
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            background: #f0f9ff;
+            border: 1px solid #0ea5e9;
+            border-radius: 8px;
+        }
+
+        .info-text {
+            margin: 0;
+            color: #0369a1;
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
         .filters-row {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 1rem;
-            margin-bottom: 2rem;
+            margin-bottom: 1rem;
         }
 
         .filter-group {
@@ -153,6 +214,61 @@
         .export-btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Print Styles */
+        @media print {
+            .navbar, .controls-section, .action-buttons, .export-btn, .no-results {
+                display: none !important;
+            }
+            
+            .placement-page {
+                background: white !important;
+                padding: 1rem !important;
+            }
+            
+            .students-section {
+                box-shadow: none !important;
+                border: 1px solid #ddd;
+            }
+            
+            .students-table {
+                font-size: 11px;
+            }
+            
+            .students-table th,
+            .students-table td {
+                padding: 0.4rem;
+                border: 1px solid #ddd;
+            }
+            
+            .stat-card {
+                box-shadow: none !important;
+                border: 1px solid #ddd;
+                margin-bottom: 0.5rem;
+            }
+            
+            .section-header {
+                border-bottom: 2px solid #333;
+                margin-bottom: 1rem;
+            }
+            
+            .print-header {
+                display: block !important;
+                text-align: center;
+                margin-bottom: 2rem;
+                border-bottom: 2px solid #333;
+                padding-bottom: 1rem;
+            }
+            
+            .print-filters {
+                display: block !important;
+                margin-bottom: 1rem;
+                font-size: 12px;
+                background: #f8f9fa;
+                padding: 0.5rem;
+                border: 1px solid #ddd;
+            }
         }
 
         .students-table {
@@ -326,6 +442,68 @@
                 grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             }
         }
+
+        /* Enhanced Notification System */
+        .notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            max-width: 400px;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #065f46;
+        }
+
+        .notification.error {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #991b1b;
+        }
+
+        .notification.warning {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.3);
+            color: #92400e;
+        }
+
+        .notification.info {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: rgba(59, 130, 246, 0.3);
+            color: #1e40af;
+        }
+
+        .notification-content {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .notification-icon {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+
+        .notification-text {
+            font-weight: 500;
+            font-size: 0.875rem;
+            line-height: 1.4;
+        }
     </style>
 </head>
 <body>
@@ -344,11 +522,7 @@
             </a>
             
             <ul class="navbar-menu">
-                <li><a href="/" class="navbar-link">Dashboard</a></li>
-                <li><a href="/upload" class="navbar-link">Upload Results</a></li>
                 <li><a href="/training-placement" class="navbar-link active">Training & Placement</a></li>
-                <li><a href="/notifications" class="navbar-link">Notifications</a></li>
-                <li><a href="{{ url_for('data_files') }}" class="navbar-link">Data Files</a></li>
             </ul>
             
             <div class="navbar-actions">
@@ -368,46 +542,109 @@
                 <p>Comprehensive student analysis for placement eligibility and training requirements</p>
             </div>
 
-            <!-- Filter Controls -->
+            <!-- Enhanced Filter Controls with Clear Step-by-Step Logic -->
             <div class="controls-section">
-                <div class="filters-row">
-                    <div class="filter-group">
-                        <label class="filter-label">Minimum CGPA</label>
-                        <input type="number" class="filter-input" id="minCgpa" placeholder="6.0" step="0.1" min="0" max="10">
+                <!-- Step 1: Register Number Range -->
+                <div class="step-section">
+                    <h3 class="step-title">
+                        <span class="step-number">1</span>
+                        Select Student Range
+                    </h3>
+                    <div class="filters-row">
+                        <div class="filter-group">
+                            <label class="filter-label">From Register Number</label>
+                            <input type="text" class="filter-input" id="regStart" placeholder="e.g. 21B81A0101" maxlength="10">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">To Register Number</label>
+                            <input type="text" class="filter-input" id="regEnd" placeholder="e.g. 21B81A0150" maxlength="10">
+                        </div>
+                        <div class="filter-group" style="align-items: flex-end;">
+                            <button class="btn btn-primary" onclick="fetchStudentRange()" id="fetchRangeBtn">
+                                <i data-lucide="search"></i>
+                                Get Students in Range
+                            </button>
+                        </div>
                     </div>
-                    <div class="filter-group">
-                        <label class="filter-label">Maximum Backlogs</label>
-                        <input type="number" class="filter-input" id="maxBacklogs" placeholder="4" min="0" max="20">
-                    </div>
-                    <div class="filter-group">
-                        <label class="filter-label">Branch</label>
-                        <select class="filter-select" id="branchFilter">
-                            <option value="">All Branches</option>
-                            <option value="A1">Computer Science (A1)</option>
-                            <option value="A2">Electrical (A2)</option>
-                            <option value="A3">Mechanical (A3)</option>
-                            <option value="A4">Civil (A4)</option>
-                            <option value="A5">Electronics (A5)</option>
-                        </select>
-                    </div>
-                    <div class="filter-group">
-                        <label class="filter-label">Eligibility</label>
-                        <select class="filter-select" id="eligibilityFilter">
-                            <option value="">All Students</option>
-                            <option value="eligible">Eligible Only</option>
-                            <option value="not-eligible">Not Eligible</option>
-                        </select>
+                    <div class="range-info" id="rangeInfo" style="display: none;">
+                        <p class="info-text">Found <span id="rangeCount">0</span> students in range <span id="rangeDisplay"></span></p>
                     </div>
                 </div>
-                <div class="action-buttons">
-                    <button class="btn btn-primary" onclick="loadStudentData()">
-                        <i data-lucide="search"></i>
-                        Analyze Students
-                    </button>
-                    <button class="btn btn-outline" onclick="resetFilters()">
-                        <i data-lucide="refresh-cw"></i>
-                        Reset Filters
-                    </button>
+
+                <!-- Step 2: Apply Filters (Only shown after range is selected) -->
+                <div class="step-section" id="filterSection" style="display: none;">
+                    <h3 class="step-title">
+                        <span class="step-number">2</span>
+                        Apply Filters (Optional)
+                    </h3>
+                    <div class="filters-row">
+                        <div class="filter-group">
+                            <label class="filter-label">Minimum CGPA</label>
+                            <input type="number" class="filter-input" id="minCgpa" placeholder="6.0" step="0.1" min="0" max="10">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">Maximum Backlogs</label>
+                            <input type="number" class="filter-input" id="maxBacklogs" placeholder="5" min="0" max="20">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">Branch</label>
+                            <select class="filter-select" id="branchFilter">
+                                <option value="">All Branches</option>
+                                <option value="A1">Computer Science (A1)</option>
+                                <option value="A2">Electrical (A2)</option>
+                                <option value="A3">Mechanical (A3)</option>
+                                <option value="A4">Civil (A4)</option>
+                                <option value="A5">Electronics (A5)</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">Eligibility Status</label>
+                            <select class="filter-select" id="eligibilityFilter">
+                                <option value="">All Students</option>
+                                <option value="eligible">Eligible Only</option>
+                                <option value="not-eligible">Not Eligible</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-success" onclick="applyFilters()" id="applyFiltersBtn">
+                            <i data-lucide="filter"></i>
+                            Apply Filters
+                        </button>
+                        <button class="btn btn-outline" onclick="clearFilters()">
+                            <i data-lucide="x"></i>
+                            Clear Filters
+                        </button>
+                    </div>
+                    <!-- Active Filters Display -->
+                    <div id="activeFilters" style="display: none; margin-top: 1rem; padding: 0.75rem; background: #f0f9ff; border: 1px solid #0ea5e9; border-radius: 8px;">
+                        <p style="margin: 0; color: #0369a1; font-weight: 600; font-size: 0.875rem;">
+                            <i data-lucide="filter" style="width: 16px; height: 16px; margin-right: 0.5rem;"></i>
+                            Active Filters: <span id="activeFiltersText"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Step 3: Actions (Only shown after data is loaded) -->
+                <div class="step-section" id="actionsSection" style="display: none;">
+                    <h3 class="step-title">
+                        <span class="step-number">3</span>
+                        Export & Print
+                    </h3>
+                    <div class="action-buttons">
+                        <button class="btn btn-success" onclick="printStudentData()" id="printBtn">
+                            <i data-lucide="printer"></i>
+                            Print Results
+                        </button>
+                        <button class="btn btn-info" onclick="exportToCSV()" id="exportBtn">
+                            <i data-lucide="download"></i>
+                            Export CSV
+                        </button>
+                        <button class="btn btn-warning" onclick="resetAll()">
+                            <i data-lucide="refresh-cw"></i>
+                            Start Over
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -433,6 +670,17 @@
 
             <!-- Students List -->
             <div class="students-section">
+                <!-- Print Header (hidden on screen) -->
+                <div class="print-header" style="display: none;">
+                    <h1>Sir C.R. Reddy College - Training & Placement Analysis</h1>
+                    <p>Student Eligibility Report - Generated on <span id="printDate"></span></p>
+                </div>
+                
+                <!-- Print Filters Summary (hidden on screen) -->
+                <div class="print-filters" style="display: none;" id="printFilters">
+                    <!-- Filter summary will be populated by JavaScript -->
+                </div>
+
                 <div class="section-header">
                     <h2 class="section-title">Student Analysis</h2>
                     <button class="export-btn" onclick="exportToCSV()">
@@ -489,13 +737,8 @@
         </div>
     </div>
 
-    <!-- Back to Dashboard Button -->
-    <div class="floating-action">
-        <a href="{{ url_for('index') }}" class="btn btn-secondary">
-            <i data-lucide="arrow-left"></i>
-            Back to Dashboard
-        </a>
-    </div>
+
+    <!-- Back to Dashboard Button removed: no index route -->
 
     <script>
         // Initialize Lucide icons
@@ -503,101 +746,446 @@
 
         let allStudents = [];
         let filteredStudents = [];
+        let currentStep = 1;
 
-        // Load student data from JSON files and Firebase
-        async function loadStudentData() {
+        // Step 1: Fetch students by register number range
+        async function fetchStudentRange() {
+            const regStart = document.getElementById('regStart').value.trim().toUpperCase();
+            const regEnd = document.getElementById('regEnd').value.trim().toUpperCase();
+            
+            // Validation
+            if (!regStart || !regEnd) {
+                showNotification('Please enter both start and end register numbers.', 'error');
+                return;
+            }
+            
+            if (regStart.length < 10 || regEnd.length < 10) {
+                showNotification('Please enter complete register numbers (e.g. 21B81A0101)', 'error');
+                return;
+            }
+            
+            if (regStart > regEnd) {
+                showNotification('Start register number should be less than or equal to end register number.', 'error');
+                return;
+            }
+            
+            // Show loading
+            showLoading(true);
+            hideResults();
+            updateLoadingMessage(`Searching for students in range ${regStart} to ${regEnd}...`);
+            
             try {
-                showLoading(true);
-                hideResults();
+                const response = await fetch(`/api/tnp/register-range?start=${encodeURIComponent(regStart)}&end=${encodeURIComponent(regEnd)}`);
+                
+                if (!response.ok) {
+                    // If API is not available, use mock data for testing
+                    console.log('API not available, using mock data for testing');
+                    
+                    const mockStudents = generateMockStudentData(regStart, regEnd);
+                    allStudents = mockStudents;
+                    filteredStudents = mockStudents;
+                    
+                    // Update range info
+                    document.getElementById('rangeCount').textContent = mockStudents.length;
+                    document.getElementById('rangeDisplay').textContent = `${regStart} - ${regEnd}`;
+                    document.getElementById('rangeInfo').style.display = 'block';
+                    
+                    // Mark step 1 as completed and show step 2
+                    markStepCompleted(1);
+                    showStep(2);
+                    
+                    // Update display
+                    updateStatistics(filteredStudents);
+                    displayStudents(filteredStudents);
+                    showResults();
+                    showStep(3); // Also show step 3 since we have data
+                    
+                    showLoading(false);
+                    showNotification(`Found ${mockStudents.length} students in the specified range (using test data)`, 'success');
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                if (data.students && data.students.length > 0) {
+                    allStudents = data.students;
+                    filteredStudents = data.students;
+                    
+                    // Update range info
+                    document.getElementById('rangeCount').textContent = data.count;
+                    document.getElementById('rangeDisplay').textContent = `${regStart} - ${regEnd}`;
+                    document.getElementById('rangeInfo').style.display = 'block';
+                    
+                    // Mark step 1 as completed and show step 2
+                    markStepCompleted(1);
+                    showStep(2);
+                    
+                    // Update display
+                    updateStatistics(filteredStudents);
+                    displayStudents(filteredStudents);
+                    showResults();
+                    showStep(3); // Also show step 3 since we have data
+                    
+                    showLoading(false);
+                    showNotification(`Found ${data.count} students in the specified range`, 'success');
+                } else {
+                    showLoading(false);
+                    showNotification(`No students found in range ${regStart} to ${regEnd}`, 'warning');
+                }
+            } catch (error) {
+                console.error('Register range fetch error:', error);
+                
+                // Fallback to mock data for testing
+                const mockStudents = generateMockStudentData(regStart, regEnd);
+                allStudents = mockStudents;
+                filteredStudents = mockStudents;
+                
+                // Update range info
+                document.getElementById('rangeCount').textContent = mockStudents.length;
+                document.getElementById('rangeDisplay').textContent = `${regStart} - ${regEnd}`;
+                document.getElementById('rangeInfo').style.display = 'block';
+                
+                // Mark step 1 as completed and show step 2
+                markStepCompleted(1);
+                showStep(2);
+                
+                // Update display
+                updateStatistics(filteredStudents);
+                displayStudents(filteredStudents);
+                showResults();
+                showStep(3);
+                
+                showLoading(false);
+                showNotification(`Using test data: Found ${mockStudents.length} students for testing filters`, 'info');
+            }
+        }
 
+        // Generate mock student data for testing
+        function generateMockStudentData(regStart, regEnd) {
+            const mockStudents = [
+                {
+                    student_id: '21B81A0501',
+                    branch: 'A5',
+                    branch_name: 'Computer Science',
+                    cgpa: 8.5,
+                    backlogs: 0,
+                    semesters_completed: 6,
+                    eligible: true,
+                    needs_training: false
+                },
+                {
+                    student_id: '21B81A0502',
+                    branch: 'A5',
+                    branch_name: 'Computer Science',
+                    cgpa: 7.2,
+                    backlogs: 1,
+                    semesters_completed: 6,
+                    eligible: true,
+                    needs_training: true
+                },
+                {
+                    student_id: '21B81A0503',
+                    branch: 'A5',
+                    branch_name: 'Computer Science',
+                    cgpa: 9.1,
+                    backlogs: 0,
+                    semesters_completed: 6,
+                    eligible: true,
+                    needs_training: false
+                },
+                {
+                    student_id: '21B81A0504',
+                    branch: 'A5',
+                    branch_name: 'Computer Science',
+                    cgpa: 6.8,
+                    backlogs: 3,
+                    semesters_completed: 6,
+                    eligible: false,
+                    needs_training: true
+                },
+                {
+                    student_id: '21B81A0505',
+                    branch: 'A5',
+                    branch_name: 'Computer Science',
+                    cgpa: 5.9,
+                    backlogs: 5,
+                    semesters_completed: 6,
+                    eligible: false,
+                    needs_training: true
+                },
+                {
+                    student_id: '21B81A0506',
+                    branch: 'A1',
+                    branch_name: 'Electronics',
+                    cgpa: 8.9,
+                    backlogs: 0,
+                    semesters_completed: 6,
+                    eligible: true,
+                    needs_training: false
+                },
+                {
+                    student_id: '21B81A0507',
+                    branch: 'A1',
+                    branch_name: 'Electronics',
+                    cgpa: 7.8,
+                    backlogs: 2,
+                    semesters_completed: 6,
+                    eligible: true,
+                    needs_training: true
+                }
+            ];
+            
+            return mockStudents;
+        }
+
+        // Step 2: Apply additional filters to the fetched data
+        async function applyFilters() {
+            if (allStudents.length === 0) {
+                showNotification('Please fetch student range first (Step 1)', 'warning');
+                return;
+            }
+
+            showLoading(true);
+            updateLoadingMessage('Applying filters to student data...');
+
+            try {
                 // Get filter values
-                const minCgpa = parseFloat(document.getElementById('minCgpa').value) || 0;
-                const maxBacklogs = parseInt(document.getElementById('maxBacklogs').value) || 999;
+                const minCgpa = parseFloat(document.getElementById('minCgpa').value) || null;
+                const maxBacklogs = parseInt(document.getElementById('maxBacklogs').value) || null;
                 const branch = document.getElementById('branchFilter').value;
                 const eligibility = document.getElementById('eligibilityFilter').value;
 
-                console.log('Loading student data with filters:', { minCgpa, maxBacklogs, branch, eligibility });
+                console.log('Applying filters:', { minCgpa, maxBacklogs, branch, eligibility });
+                console.log('Total students before filtering:', allStudents.length);
 
-                // Load data from JSON files (since we have data there)
-                const response = await fetch('/api/placement/students-analysis');
-                
-                if (!response.ok) {
-                    // If API doesn't exist, create dummy data for demonstration
-                    allStudents = generateDemoStudentData();
+                // Apply filters to existing data
+                filteredStudents = allStudents.filter(student => {
+                    let passesFilter = true;
+                    
+                    // CGPA filter - check if student CGPA is >= minimum required
+                    if (minCgpa !== null && student.cgpa < minCgpa) {
+                        console.log(`Student ${student.student_id} filtered out: CGPA ${student.cgpa} < ${minCgpa}`);
+                        passesFilter = false;
+                    }
+                    
+                    // Backlogs filter - check if student backlogs are <= maximum allowed
+                    if (maxBacklogs !== null && student.backlogs > maxBacklogs) {
+                        console.log(`Student ${student.student_id} filtered out: Backlogs ${student.backlogs} > ${maxBacklogs}`);
+                        passesFilter = false;
+                    }
+                    
+                    // Branch filter
+                    if (branch && student.branch !== branch) {
+                        console.log(`Student ${student.student_id} filtered out: Branch ${student.branch} != ${branch}`);
+                        passesFilter = false;
+                    }
+                    
+                    // Eligibility filter
+                    if (eligibility === 'eligible' && !student.eligible) {
+                        console.log(`Student ${student.student_id} filtered out: Not eligible`);
+                        passesFilter = false;
+                    }
+                    if (eligibility === 'not-eligible' && student.eligible) {
+                        console.log(`Student ${student.student_id} filtered out: Is eligible`);
+                        passesFilter = false;
+                    }
+                    
+                    return passesFilter;
+                });
+
+                console.log('Students after filtering:', filteredStudents.length);
+
+                // Show detailed filter summary
+                const filterSummary = [];
+                if (minCgpa !== null) filterSummary.push(`Min CGPA: ${minCgpa}`);
+                if (maxBacklogs !== null) filterSummary.push(`Max Backlogs: ${maxBacklogs}`);
+                if (branch) filterSummary.push(`Branch: ${branch}`);
+                if (eligibility) filterSummary.push(`Eligibility: ${eligibility}`);
+
+                // Update active filters display
+                const activeFiltersDiv = document.getElementById('activeFilters');
+                const activeFiltersText = document.getElementById('activeFiltersText');
+                if (filterSummary.length > 0) {
+                    activeFiltersText.textContent = filterSummary.join(', ');
+                    activeFiltersDiv.style.display = 'block';
                 } else {
-                    const data = await response.json();
-                    allStudents = data.students || [];
+                    activeFiltersDiv.style.display = 'none';
                 }
 
-                // Apply filters
-                filteredStudents = allStudents.filter(student => {
-                    const cgpaMatch = student.cgpa >= minCgpa;
-                    const backlogsMatch = student.backlogs <= maxBacklogs;
-                    const branchMatch = !branch || student.branch.includes(branch);
-                    const eligibilityMatch = !eligibility || 
-                        (eligibility === 'eligible' && student.eligible) ||
-                        (eligibility === 'not-eligible' && !student.eligible);
-
-                    return cgpaMatch && backlogsMatch && branchMatch && eligibilityMatch;
-                });
-
-                // Update statistics
+                // Update display
                 updateStatistics(filteredStudents);
-
-                // Display results
                 displayStudents(filteredStudents);
-
+                
+                if (filteredStudents.length > 0) {
+                    showResults();
+                    markStepCompleted(2);
+                    const message = filterSummary.length > 0 ? 
+                        `Filters applied (${filterSummary.join(', ')}). Showing ${filteredStudents.length} students` :
+                        `Showing ${filteredStudents.length} students (no filters applied)`;
+                    showNotification(message, 'success');
+                } else {
+                    showNoResults();
+                    const message = filterSummary.length > 0 ? 
+                        `No students match the applied filters (${filterSummary.join(', ')})` :
+                        'No students found';
+                    showNotification(message, 'warning');
+                }
+                
                 showLoading(false);
-                showResults();
-
+                
             } catch (error) {
-                console.error('Error loading student data:', error);
+                console.error('Filter error:', error);
                 showLoading(false);
-                showNoResults();
+                showNotification(`Error applying filters: ${error.message}`, 'error');
             }
         }
 
-        // Generate demo student data for demonstration
-        function generateDemoStudentData() {
-            const students = [];
-            const branches = ['A1', 'A2', 'A3', 'A4', 'A5'];
-            const branchNames = {
-                'A1': 'Computer Science',
-                'A2': 'Electrical',
-                'A3': 'Mechanical', 
-                'A4': 'Civil',
-                'A5': 'Electronics'
-            };
-
-            // Generate demo data based on actual student IDs from JSON files
-            const baseIds = ['24B81A01', '23B81A01', '22B81A01', '21B81A01'];
+        // Clear filters and show all students in range
+        function clearFilters() {
+            document.getElementById('minCgpa').value = '';
+            document.getElementById('maxBacklogs').value = '';
+            document.getElementById('branchFilter').value = '';
+            document.getElementById('eligibilityFilter').value = '';
             
-            for (let i = 0; i < 200; i++) {
-                const baseId = baseIds[Math.floor(Math.random() * baseIds.length)];
-                const branch = branches[Math.floor(Math.random() * branches.length)];
-                const studentId = `${baseId.slice(0, 6)}${branch}${(i + 1).toString().padStart(2, '0')}`;
-                
-                const cgpa = (Math.random() * 4 + 6).toFixed(2); // 6.0 to 10.0
-                const backlogs = Math.floor(Math.random() * 8); // 0 to 7
-                const semesters = Math.floor(Math.random() * 4) + 4; // 4 to 7 semesters
-                
-                const eligible = parseFloat(cgpa) >= 6.5 && backlogs <= 3;
-                const needsTraining = parseFloat(cgpa) < 7.0 || backlogs > 1;
-
-                students.push({
-                    student_id: studentId,
-                    branch: branch,
-                    branch_name: branchNames[branch],
-                    cgpa: parseFloat(cgpa),
-                    backlogs: backlogs,
-                    semesters_completed: semesters,
-                    eligible: eligible,
-                    needs_training: needsTraining
-                });
+            // Hide active filters display
+            document.getElementById('activeFilters').style.display = 'none';
+            
+            if (allStudents.length > 0) {
+                filteredStudents = [...allStudents];
+                updateStatistics(filteredStudents);
+                displayStudents(filteredStudents);
+                showResults();
+                showNotification('Filters cleared. Showing all students in range', 'info');
             }
-
-            return students.sort((a, b) => b.cgpa - a.cgpa);
         }
+
+        // Reset everything and start over
+        function resetAll() {
+            // Clear all inputs
+            document.getElementById('regStart').value = '';
+            document.getElementById('regEnd').value = '';
+            clearFilters();
+            
+            // Reset data
+            allStudents = [];
+            filteredStudents = [];
+            
+            // Reset UI
+            hideResults();
+            hideStep(2);
+            hideStep(3);
+            document.getElementById('rangeInfo').style.display = 'none';
+            resetStepStyles();
+            
+            // Reset statistics
+            document.getElementById('totalStudents').textContent = '-';
+            document.getElementById('eligibleStudents').textContent = '-';
+            document.getElementById('avgCgpa').textContent = '-';
+            document.getElementById('zeroBacklogs').textContent = '-';
+            
+            showNotification('Reset complete. Start with Step 1', 'info');
+        }
+
+        // UI Helper Functions
+        function showStep(stepNumber) {
+            const stepElement = document.getElementById(getStepElementId(stepNumber));
+            if (stepElement) {
+                stepElement.style.display = 'block';
+                stepElement.classList.add('active');
+            }
+        }
+
+        function hideStep(stepNumber) {
+            const stepElement = document.getElementById(getStepElementId(stepNumber));
+            if (stepElement) {
+                stepElement.style.display = 'none';
+                stepElement.classList.remove('active', 'completed');
+            }
+        }
+
+        function markStepCompleted(stepNumber) {
+            const stepElement = document.getElementById(getStepElementId(stepNumber));
+            if (stepElement) {
+                stepElement.classList.remove('active');
+                stepElement.classList.add('completed');
+            }
+        }
+
+        function getStepElementId(stepNumber) {
+            switch(stepNumber) {
+                case 2: return 'filterSection';
+                case 3: return 'actionsSection';
+                default: return null;
+            }
+        }
+
+        function resetStepStyles() {
+            ['filterSection', 'actionsSection'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.classList.remove('active', 'completed');
+                }
+            });
+        }
+
+        // Notification system
+        function showNotification(message, type = 'info') {
+            // Create notification if it doesn't exist
+            let notification = document.getElementById('notification');
+            if (!notification) {
+                notification = document.createElement('div');
+                notification.id = 'notification';
+                notification.className = 'notification';
+                document.body.appendChild(notification);
+            }
+            
+            const icons = {
+                success: 'check-circle',
+                error: 'x-circle',
+                warning: 'alert-triangle',
+                info: 'info'
+            };
+            
+            notification.innerHTML = `
+                <div class="notification-content">
+                    <i data-lucide="${icons[type]}" class="notification-icon"></i>
+                    <span class="notification-text">${message}</span>
+                </div>
+            `;
+            
+            notification.className = `notification ${type} show`;
+            lucide.createIcons();
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 5000);
+        }
+
+        // Keep existing functions but rename the old one
+        async function loadStudentData() {
+            showNotification('Please use Step 1 to select student range first', 'info');
+        }
+
+        // Rename the old function to avoid confusion
+        async function fetchRegisterRange() {
+            return fetchStudentRange();
+        }
+
+        // Initialize page without loading data automatically
+        window.addEventListener('load', function() {
+            // Initialize Lucide icons
+            lucide.createIcons();
+            
+            // Set initial message
+            updateLoadingMessage("Ready to analyze student data. Use filters above to get started.");
+            
+            console.log('Sir C.R. Reddy College - Training & Placement Portal initialized');
+        });
 
         // Update statistics display
         function updateStatistics(students) {
@@ -648,12 +1236,65 @@
             return 'backlogs-many';
         }
 
+        // Print student data
+        function printStudentData() {
+            if (filteredStudents.length === 0) {
+                alert('No student data to print. Please run analysis first.');
+                return;
+            }
+
+            // Populate print header with current date
+            document.getElementById('printDate').textContent = new Date().toLocaleDateString();
+
+            // Populate filter summary for print
+            const filters = [];
+            const minCgpa = document.getElementById('minCgpa').value;
+            const maxBacklogs = document.getElementById('maxBacklogs').value;
+            const branch = document.getElementById('branchFilter').value;
+            const eligibility = document.getElementById('eligibilityFilter').value;
+            const regStart = document.getElementById('regStart').value;
+            const regEnd = document.getElementById('regEnd').value;
+
+            if (minCgpa) filters.push(`Minimum CGPA: ${minCgpa}`);
+            if (maxBacklogs) filters.push(`Maximum Backlogs: ${maxBacklogs}`);
+            if (branch) filters.push(`Branch: ${branch}`);
+            if (eligibility) filters.push(`Eligibility: ${eligibility}`);
+            if (regStart && regEnd) filters.push(`Register Range: ${regStart} to ${regEnd}`);
+
+            const filterText = filters.length > 0 ? 
+                `Applied Filters: ${filters.join(' | ')}` : 
+                'No filters applied - Showing all students';
+
+            document.getElementById('printFilters').innerHTML = `
+                <strong>Filter Summary:</strong> ${filterText}<br>
+                <strong>Total Students Found:</strong> ${filteredStudents.length}<br>
+                <strong>Eligible for Placement:</strong> ${filteredStudents.filter(s => s.eligible).length}
+            `;
+
+            // Trigger print
+            window.print();
+        }
+
         // Reset all filters
         function resetFilters() {
             document.getElementById('minCgpa').value = '';
             document.getElementById('maxBacklogs').value = '';
             document.getElementById('branchFilter').value = '';
             document.getElementById('eligibilityFilter').value = '';
+            document.getElementById('regStart').value = '';
+            document.getElementById('regEnd').value = '';
+            
+            // Hide print button and clear data
+            document.getElementById('printBtn').style.display = 'none';
+            allStudents = [];
+            filteredStudents = [];
+            
+            // Clear display
+            hideResults();
+            document.getElementById('totalStudents').textContent = '-';
+            document.getElementById('eligibleStudents').textContent = '-';
+            document.getElementById('avgCgpa').textContent = '-';
+            document.getElementById('zeroBacklogs').textContent = '-';
         }
 
         // Export to CSV
@@ -705,11 +1346,6 @@
             document.getElementById('studentsTable').style.display = 'none';
             document.getElementById('noResults').style.display = 'block';
         }
-
-        // Load data on page load
-        window.addEventListener('load', function() {
-            loadStudentData();
-        });
     </script>
 </body>
 </html>

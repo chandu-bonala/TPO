@@ -3,6 +3,12 @@ import re
 from datetime import datetime
 import time
 from collections import defaultdict
+import sys
+import os
+
+# Add parent directory to path to import cgpa_calculator
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from cgpa_calculator import JNTUKCGPACalculator, update_student_with_correct_cgpa
 
 def detect_pdf_format(text):
     """Detect the format of the PDF to choose appropriate parsing strategy"""

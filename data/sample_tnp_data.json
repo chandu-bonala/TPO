@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "format": "autonomous",
+    "exam_type": "regular",
+    "processed_at": "2025-08-13T10:30:00",
+    "total_students": 5,
+    "original_filename": "sample_results.pdf"
+  },
+  "students": [
+    {
+      "student_id": "21B81A0101",
+      "year": "4 Year",
+      "semester": "Semester 8",
+      "sgpa": 8.5,
+      "examType": "regular",
+      "format": "autonomous",
+      "subjectGrades": [
+        {"code": "CS401", "subject": "Machine Learning", "grade": "A", "credits": 4},
+        {"code": "CS402", "subject": "Software Engineering", "grade": "A", "credits": 3}
+      ]
+    },
+    {
+      "student_id": "21B81A0102", 
+      "year": "4 Year",
+      "semester": "Semester 8",
+      "sgpa": 7.2,
+      "examType": "regular",
+      "format": "autonomous",
+      "subjectGrades": [
+        {"code": "CS401", "subject": "Machine Learning", "grade": "B", "credits": 4},
+        {"code": "CS402", "subject": "Software Engineering", "grade": "B", "credits": 3}
+      ]
+    },
+    {
+      "student_id": "21B81A0103",
+      "year": "4 Year", 
+      "semester": "Semester 8",
+      "sgpa": 9.1,
+      "examType": "regular",
+      "format": "autonomous",
+      "subjectGrades": [
+        {"code": "CS401", "subject": "Machine Learning", "grade": "S", "credits": 4},
+        {"code": "CS402", "subject": "Software Engineering", "grade": "A", "credits": 3}
+      ]
+    },
+    {
+      "student_id": "21B81A0104",
+      "year": "4 Year",
+      "semester": "Semester 8", 
+      "sgpa": 6.8,
+      "examType": "regular",
+      "format": "autonomous",
+      "subjectGrades": [
+        {"code": "CS401", "subject": "Machine Learning", "grade": "B", "credits": 4},
+        {"code": "CS402", "subject": "Software Engineering", "grade": "C", "credits": 3}
+      ]
+    },
+    {
+      "student_id": "21B81A0105",
+      "year": "4 Year",
+      "semester": "Semester 8",
+      "sgpa": 5.5,
+      "examType": "regular", 
+      "format": "autonomous",
+      "subjectGrades": [
+        {"code": "CS401", "subject": "Machine Learning", "grade": "C", "credits": 4},
+        {"code": "CS402", "subject": "Software Engineering", "grade": "D", "credits": 3}
+      ]
+    }
+  ]
+}

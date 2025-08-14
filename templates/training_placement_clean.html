@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultra-Fast TNP System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 1.1rem; }
+        
+        .content { padding: 30px; }
+        
+        .section {
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .section.active { border-color: #667eea; background: rgba(102, 126, 234, 0.02); }
+        .section.completed { border-color: #10b981; background: rgba(16, 185, 129, 0.02); }
+        
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .step-number {
+            width: 30px;
+            height: 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .section.completed .step-number { background: #10b981; }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        .form-input, .form-select {
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success { background: #10b981; }
+        .btn-success:hover { background: #059669; }
+        
+        .btn-warning { background: #f59e0b; }
+        .btn-warning:hover { background: #d97706; }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            opacity: 0.9;
+            font-weight: 500;
+        }
+        
+        .results {
+            margin-top: 20px;
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            background: white;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .results-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .results-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .results-table tr:hover {
+            background: #f8fafc;
+        }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-danger { background: #fecaca; color: #dc2626; }
+        .badge-info { background: #dbeafe; color: #1e40af; }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show { transform: translateX(0); }
+        .notification.success { background: #10b981; color: white; }
+        .notification.error { background: #ef4444; color: white; }
+        .notification.warning { background: #f59e0b; color: white; }
+        .notification.info { background: #3b82f6; color: white; }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .hidden { display: none !important; }
+        
+        .performance {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Ultra-Fast TNP System</h1>
+            <p>Lightning-fast Training & Placement analysis</p>
+        </div>
+        
+        <div class="content">
+            <!-- Step 1: System Test -->
+            <div class="section" id="step1">
+                <div class="section-title">
+                    <span class="step-number">1</span>
+                    System Performance Test
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <button class="btn" onclick="testSystem()">🧪 Test System Speed</button>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-success" onclick="loadStudentIds()">📋 Load Student IDs</button>
+                    </div>
+                </div>
+                <div id="idPreview" class="hidden" style="margin-top: 15px; padding: 15px; background: #f0f9ff; border-radius: 8px;">
+                    <p><strong>Available Student ID Ranges:</strong></p>
+                    <div id="idRanges"></div>
+                </div>
+            </div>
+            
+            <!-- Step 2: Select Range -->
+            <div class="section" id="step2">
+                <div class="section-title">
+                    <span class="step-number">2</span>
+                    Select Student Range
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">From Register Number</label>
+                        <input type="text" class="form-input" id="startReg" placeholder="e.g. 17B81A0101">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">To Register Number</label>
+                        <input type="text" class="form-input" id="endReg" placeholder="e.g. 17B81A0150">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn" onclick="fetchStudents()">⚡ Get Students</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Step 3: Filters -->
+            <div class="section hidden" id="step3">
+                <div class="section-title">
+                    <span class="step-number">3</span>
+                    Apply Filters (Optional)
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Min CGPA</label>
+                        <input type="number" class="form-input" id="minCgpa" placeholder="6.0" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Max Backlogs</label>
+                        <input type="number" class="form-input" id="maxBacklogs" placeholder="5">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Branch</label>
+                        <select class="form-select" id="branchFilter">
+                            <option value="">All Branches</option>
+                            <option value="CSE">Computer Science</option>
+                            <option value="ECE">Electronics</option>
+                            <option value="EEE">Electrical</option>
+                            <option value="MECH">Mechanical</option>
+                            <option value="CIVIL">Civil</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-success" onclick="applyFilters()">🔍 Apply Filters</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Statistics -->
+            <div class="stats hidden" id="statsSection">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalStudents">-</div>
+                    <div class="stat-label">Total Students</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="eligibleStudents">-</div>
+                    <div class="stat-label">Eligible</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="avgCgpa">-</div>
+                    <div class="stat-label">Avg CGPA</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="processingTime">-</div>
+                    <div class="stat-label">Speed (ms)</div>
+                </div>
+            </div>
+            
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <h3>Processing...</h3>
+                <p id="loadingMessage">Please wait...</p>
+            </div>
+            
+            <!-- Results -->
+            <div class="results hidden" id="resultsSection">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3>📊 Analysis Results</h3>
+                    <div>
+                        <button class="btn btn-success" onclick="exportData()">📥 Export</button>
+                        <button class="btn btn-warning" onclick="printData()">🖨️ Print</button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Branch</th>
+                                <th>CGPA</th>
+                                <th>Backlogs</th>
+                                <th>Semesters</th>
+                                <th>Eligible</th>
+                                <th>Training</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="performance">⚡ Ultra-Fast Mode</div>
+    
+    <script>
+        let allStudents = [];
+        let filteredStudents = [];
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = 'notification ' + type + ' show';
+            notification.innerHTML = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(function() {
+                notification.classList.remove('show');
+                setTimeout(function() { notification.remove(); }, 300);
+            }, 3000);
+        }
+        
+        function showLoading(show, message = 'Processing...') {
+            const loading = document.getElementById('loading');
+            const loadingMessage = document.getElementById('loadingMessage');
+            loading.classList.toggle('hidden', !show);
+            loadingMessage.textContent = message;
+        }
+        
+        async function testSystem() {
+            const startTime = performance.now();
+            showLoading(true, 'Testing system performance...');
+            
+            try {
+                const response = await fetch('/api/system/test');
+                const data = await response.json();
+                const endTime = performance.now();
+                
+                showLoading(false);
+                showNotification('✅ ' + data.message + ' (Total: ' + (endTime - startTime).toFixed(1) + 'ms)', 'success');
+            } catch (error) {
+                showLoading(false);
+                showNotification('❌ Test failed: ' + error.message, 'error');
+            }
+        }
+        
+        async function loadStudentIds() {
+            const startTime = performance.now();
+            showLoading(true, 'Loading student ID ranges...');
+            
+            try {
+                const response = await fetch('/api/tnp/student-ids');
+                const data = await response.json();
+                const endTime = performance.now();
+                
+                if (data.success) {
+                    const preview = document.getElementById('idPreview');
+                    const ranges = document.getElementById('idRanges');
+                    
+                    let html = '';
+                    for (const prefix in data.id_groups) {
+                        const ids = data.id_groups[prefix];
+                        const minId = ids[0];
+                        const maxId = ids[ids.length - 1];
+                        html += '<div style="margin: 5px 0; padding: 8px; background: white; border-radius: 5px; cursor: pointer;" onclick="fillRange(\'' + minId + '\', \'' + maxId + '\')">';
+                        html += '<strong>' + prefix + ':</strong> ' + minId + ' - ' + maxId + ' (' + ids.length + ' students)';
+                        html += '</div>';
+                    }
+                    
+                    ranges.innerHTML = html;
+                    preview.classList.remove('hidden');
+                    
+                    showNotification('✅ Loaded ' + data.total_students + ' student IDs in ' + (endTime - startTime).toFixed(1) + 'ms', 'success');
+                } else {
+                    throw new Error('Failed to load student IDs');
+                }
+                
+                showLoading(false);
+            } catch (error) {
+                showLoading(false);
+                showNotification('❌ Error: ' + error.message, 'error');
+            }
+        }
+        
+        function fillRange(startId, endId) {
+            document.getElementById('startReg').value = startId;
+            document.getElementById('endReg').value = endId;
+            showNotification('📋 Range filled: ' + startId + ' to ' + endId, 'info');
+        }
+        
+        async function fetchStudents() {
+            const startReg = document.getElementById('startReg').value.trim().toUpperCase();
+            const endReg = document.getElementById('endReg').value.trim().toUpperCase();
+            
+            if (!startReg || !endReg) {
+                showNotification('❌ Please enter both start and end register numbers', 'error');
+                return;
+            }
+            
+            const startTime = performance.now();
+            showLoading(true, 'Fetching students from ' + startReg + ' to ' + endReg + '...');
+            
+            try {
+                const response = await fetch('/api/tnp/register-range?start=' + startReg + '&end=' + endReg);
+                const data = await response.json();
+                const endTime = performance.now();
+                
+                if (data.success) {
+                    allStudents = data.students;
+                    filteredStudents = data.students;
+                    
+                    updateStats(filteredStudents, (endTime - startTime).toFixed(1));
+                    displayResults(filteredStudents);
+                    
+                    markCompleted(2);
+                    showStep(3);
+                    
+                    showNotification('⚡ Found ' + data.count + ' students in ' + (endTime - startTime).toFixed(1) + 'ms', 'success');
+                } else {
+                    throw new Error(data.error || 'Failed to fetch students');
+                }
+                
+                showLoading(false);
+            } catch (error) {
+                showLoading(false);
+                showNotification('❌ Error: ' + error.message, 'error');
+            }
+        }
+        
+        async function applyFilters() {
+            if (allStudents.length === 0) {
+                showNotification('❌ Please fetch students first', 'error');
+                return;
+            }
+            
+            const startTime = performance.now();
+            showLoading(true, 'Applying filters...');
+            
+            const minCgpa = parseFloat(document.getElementById('minCgpa').value) || 0;
+            const maxBacklogs = parseInt(document.getElementById('maxBacklogs').value) || 999;
+            const branch = document.getElementById('branchFilter').value;
+            
+            filteredStudents = allStudents.filter(function(student) {
+                if (student.cgpa < minCgpa) return false;
+                if (student.backlogs > maxBacklogs) return false;
+                if (branch && student.branch_name !== branch) return false;
+                return true;
+            });
+            
+            const endTime = performance.now();
+            const filterTime = (endTime - startTime).toFixed(1);
+            
+            updateStats(filteredStudents, filterTime);
+            displayResults(filteredStudents);
+            
+            markCompleted(3);
+            showLoading(false);
+            showNotification('🔍 Applied filters in ' + filterTime + 'ms - ' + filteredStudents.length + ' students match', 'success');
+        }
+        
+        function updateStats(students, processingTime) {
+            const total = students.length;
+            const eligible = students.filter(function(s) { return s.eligible; }).length;
+            const avgCgpa = total > 0 ? (students.reduce(function(sum, s) { return sum + s.cgpa; }, 0) / total).toFixed(2) : '0.00';
+            
+            document.getElementById('totalStudents').textContent = total;
+            document.getElementById('eligibleStudents').textContent = eligible;
+            document.getElementById('avgCgpa').textContent = avgCgpa;
+            document.getElementById('processingTime').textContent = processingTime;
+            
+            document.getElementById('statsSection').classList.remove('hidden');
+        }
+        
+        function displayResults(students) {
+            const tbody = document.getElementById('resultsBody');
+            tbody.innerHTML = '';
+            
+            students.forEach(function(student) {
+                const row = document.createElement('tr');
+                row.innerHTML = 
+                    '<td><strong>' + student.student_id + '</strong></td>' +
+                    '<td><span class="badge badge-info">' + student.branch_name + '</span></td>' +
+                    '<td><span class="badge ' + getCgpaBadge(student.cgpa) + '">' + student.cgpa + '</span></td>' +
+                    '<td><span class="badge ' + getBacklogsBadge(student.backlogs) + '">' + student.backlogs + '</span></td>' +
+                    '<td>' + student.semesters_completed + '</td>' +
+                    '<td><span class="badge ' + (student.eligible ? 'badge-success' : 'badge-danger') + '">' + (student.eligible ? 'Yes' : 'No') + '</span></td>' +
+                    '<td><span class="badge ' + (student.needs_training ? 'badge-warning' : 'badge-success') + '">' + (student.needs_training ? 'Required' : 'Optional') + '</span></td>';
+                tbody.appendChild(row);
+            });
+            
+            document.getElementById('resultsSection').classList.remove('hidden');
+        }
+        
+        function getCgpaBadge(cgpa) {
+            if (cgpa >= 8.5) return 'badge-success';
+            if (cgpa >= 7.0) return 'badge-info';
+            if (cgpa >= 6.0) return 'badge-warning';
+            return 'badge-danger';
+        }
+        
+        function getBacklogsBadge(backlogs) {
+            if (backlogs === 0) return 'badge-success';
+            if (backlogs <= 3) return 'badge-warning';
+            return 'badge-danger';
+        }
+        
+        function showStep(stepNumber) {
+            document.getElementById('step' + stepNumber).classList.remove('hidden');
+        }
+        
+        function markCompleted(stepNumber) {
+            document.getElementById('step' + stepNumber).classList.add('completed');
+        }
+        
+        function exportData() {
+            if (filteredStudents.length === 0) {
+                showNotification('❌ No data to export', 'error');
+                return;
+            }
+            
+            const csv = [
+                ['Student ID', 'Branch', 'CGPA', 'Backlogs', 'Semesters', 'Eligible', 'Training Need']
+            ];
+            
+            filteredStudents.forEach(function(s) {
+                csv.push([
+                    s.student_id, s.branch_name, s.cgpa, s.backlogs, 
+                    s.semesters_completed, s.eligible ? 'Yes' : 'No', 
+                    s.needs_training ? 'Required' : 'Optional'
+                ]);
+            });
+            
+            const csvContent = csv.map(function(row) { return row.join(','); }).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'tnp_analysis_' + new Date().toISOString().split('T')[0] + '.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showNotification('✅ Data exported successfully', 'success');
+        }
+        
+        function printData() {
+            window.print();
+        }
+        
+        window.addEventListener('load', function() {
+            showNotification('🚀 Ultra-Fast TNP System Ready!', 'success');
+        });
+    </script>
+</body>
+</html>

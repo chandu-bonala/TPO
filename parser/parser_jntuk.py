@@ -3,6 +3,12 @@ import re
 from datetime import datetime
 from collections import defaultdict
 import time
+import sys
+import os
+
+# Add parent directory to path to import cgpa_calculator
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from cgpa_calculator import JNTUKCGPACalculator, update_student_with_correct_cgpa
 
 def parse_jntuk_pdf_generator(file_path, batch_size=None):
     """Generator version that yields batches of student records for real-time processing"""
@@ -23,11 +29,8 @@ def parse_jntuk_pdf_generator(file_path, batch_size=None):
     processed_students = set()
     batch_count = 0
     
-    # Grade points for SGPA calculation
-    grade_points = {
-        'S': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 
-        'C': 5, 'D': 4, 'F': 0, 'MP': 0, 'ABSENT': 0
-    }
+    # Grade points for SGPA calculation - will be replaced by CGPA calculator
+    cgpa_calculator = JNTUKCGPACalculator()
     
     with pdfplumber.open(file_path) as pdf:
         print(f"📄 JNTUK PDF has {len(pdf.pages)} pages")
@@ -143,23 +146,26 @@ def parse_jntuk_pdf_generator(file_path, batch_size=None):
                                     # Add full student record for batching
                                     student_data = results[htno]
                                     if student_data.get('subjectGrades'):
-                                        # Calculate SGPA
-                                        total_points = 0
-                                        total_credits = 0
-                                        for subject in student_data['subjectGrades']:
-                                            grade = subject.get('grade', 'F')
-                                            credits = subject.get('credits', 0)
-                                            points = grade_points.get(grade, 0)
-                                            total_points += points * credits
-                                            total_credits += credits
-                                        sgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
+                                        # Use correct CGPA calculation
+                                        temp_student = {
+                                            'student_id': student_data['student_id'],
+                                            'subjectGrades': student_data['subjectGrades'],
+                                            'semester': student_data['semester'],
+                                            'university': student_data['university'],
+                                            'upload_date': student_data['upload_date']
+                                        }
+                                        updated_student = update_student_with_correct_cgpa(temp_student)
+                                        sgpa = updated_student['sgpa']
+                                        
                                         page_student_records.append({
                                             "student_id": student_data['student_id'],
                                             "semester": student_data['semester'],
                                             "university": student_data['university'],
                                             "upload_date": student_data['upload_date'],
                                             "sgpa": sgpa,
-                                            "subjectGrades": student_data['subjectGrades']
+                                            "regulation": updated_student.get('regulation', 'R20'),
+                                            "grade_classification": updated_student.get('grade_classification', ''),
+                                            "subjectGrades": updated_student['subjectGrades']
                                         })
                                     
                             except (ValueError, TypeError, AttributeError):
@@ -221,23 +227,26 @@ def parse_jntuk_pdf_generator(file_path, batch_size=None):
                                         # Add full student record for batching
                                         student_data = results[htno]
                                         if student_data.get('subjectGrades'):
-                                            # Calculate SGPA
-                                            total_points = 0
-                                            total_credits = 0
-                                            for subject in student_data['subjectGrades']:
-                                                grade = subject.get('grade', 'F')
-                                                credits = subject.get('credits', 0)
-                                                points = grade_points.get(grade, 0)
-                                                total_points += points * credits
-                                                total_credits += credits
-                                            sgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
+                                            # Use correct CGPA calculation
+                                            temp_student = {
+                                                'student_id': student_data['student_id'],
+                                                'subjectGrades': student_data['subjectGrades'],
+                                                'semester': student_data['semester'],
+                                                'university': student_data['university'],
+                                                'upload_date': student_data['upload_date']
+                                            }
+                                            updated_student = update_student_with_correct_cgpa(temp_student)
+                                            sgpa = updated_student['sgpa']
+                                            
                                             page_student_records.append({
                                                 "student_id": student_data['student_id'],
                                                 "semester": student_data['semester'],
                                                 "university": student_data['university'],
                                                 "upload_date": student_data['upload_date'],
                                                 "sgpa": sgpa,
-                                                "subjectGrades": student_data['subjectGrades']
+                                                "regulation": updated_student.get('regulation', 'R20'),
+                                                "grade_classification": updated_student.get('grade_classification', ''),
+                                                "subjectGrades": updated_student['subjectGrades']
                                             })
                                         
                         except (ValueError, IndexError, AttributeError):
@@ -271,18 +280,16 @@ def parse_jntuk_pdf_generator(file_path, batch_size=None):
                 for htno in students_to_yield:
                     student_data = results[htno]
                     if student_data.get('subjectGrades'):
-                        # Calculate SGPA
-                        total_points = 0
-                        total_credits = 0
-                        
-                        for subject in student_data['subjectGrades']:
-                            grade = subject.get('grade', 'F')
-                            credits = subject.get('credits', 0)
-                            points = grade_points.get(grade, 0)
-                            total_points += points * credits
-                            total_credits += credits
-                        
-                        sgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
+                        # Use correct CGPA calculation
+                        temp_student = {
+                            'student_id': student_data['student_id'],
+                            'subjectGrades': student_data['subjectGrades'],
+                            'semester': student_data['semester'],
+                            'university': student_data['university'],
+                            'upload_date': student_data['upload_date']
+                        }
+                        updated_student = update_student_with_correct_cgpa(temp_student)
+                        sgpa = updated_student['sgpa']
                         
                         batch_records.append({
                             "student_id": student_data['student_id'],
@@ -290,7 +297,9 @@ def parse_jntuk_pdf_generator(file_path, batch_size=None):
                             "university": student_data['university'],
                             "upload_date": student_data['upload_date'],
                             "sgpa": sgpa,
-                            "subjectGrades": student_data['subjectGrades']
+                            "regulation": updated_student.get('regulation', 'R20'),
+                            "grade_classification": updated_student.get('grade_classification', ''),
+                            "subjectGrades": updated_student['subjectGrades']
                         })
                 
                 if batch_records:
@@ -303,23 +312,26 @@ def parse_jntuk_pdf_generator(file_path, batch_size=None):
     remaining_student_records = []
     for htno, student_data in results.items():
         if student_data.get('subjectGrades'):
-            # Calculate SGPA
-            total_points = 0
-            total_credits = 0
-            for subject in student_data['subjectGrades']:
-                grade = subject.get('grade', 'F')
-                credits = subject.get('credits', 0)
-                points = grade_points.get(grade, 0)
-                total_points += points * credits
-                total_credits += credits
-            sgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
+            # Use correct CGPA calculation
+            temp_student = {
+                'student_id': student_data['student_id'],
+                'subjectGrades': student_data['subjectGrades'],
+                'semester': student_data['semester'],
+                'university': student_data['university'],
+                'upload_date': student_data['upload_date']
+            }
+            updated_student = update_student_with_correct_cgpa(temp_student)
+            sgpa = updated_student['sgpa']
+            
             remaining_student_records.append({
                 "student_id": student_data['student_id'],
                 "semester": student_data['semester'],
                 "university": student_data['university'],
                 "upload_date": student_data['upload_date'],
                 "sgpa": sgpa,
-                "subjectGrades": student_data['subjectGrades']
+                "regulation": updated_student.get('regulation', 'R20'),
+                "grade_classification": updated_student.get('grade_classification', ''),
+                "subjectGrades": updated_student['subjectGrades']
             })
     for i in range(0, len(remaining_student_records), batch_size):
         batch_records = remaining_student_records[i:i + batch_size]
@@ -503,21 +515,15 @@ def parse_jntuk_pdf(file_path, streaming_callback=None):
                                         students_processed += 1
                                         
                                         # Calculate and send complete student record
-                                        grade_points = {
-                                            'S': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 
-                                            'C': 5, 'D': 4, 'F': 0, 'MP': 0, 'ABSENT': 0
+                                        temp_student = {
+                                            'student_id': student['student_id'],
+                                            'subjectGrades': student['subjectGrades'],
+                                            'semester': student['semester'],
+                                            'university': student['university'],
+                                            'upload_date': student['upload_date']
                                         }
-                                        
-                                        total_points = 0
-                                        total_credits = 0
-                                        for subject in student['subjectGrades']:
-                                            grade = subject.get('grade', 'F')
-                                            credits = subject.get('credits', 0)
-                                            points = grade_points.get(grade, 0)
-                                            total_points += points * credits
-                                            total_credits += credits
-                                        
-                                        sgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
+                                        updated_student = update_student_with_correct_cgpa(temp_student)
+                                        sgpa = updated_student['sgpa']
                                         
                                         complete_record = {
                                             "student_id": student['student_id'],
@@ -525,7 +531,9 @@ def parse_jntuk_pdf(file_path, streaming_callback=None):
                                             "university": student['university'],
                                             "upload_date": student['upload_date'],
                                             "sgpa": sgpa,
-                                            "subjectGrades": student['subjectGrades'].copy()
+                                            "regulation": updated_student.get('regulation', 'R20'),
+                                            "grade_classification": updated_student.get('grade_classification', ''),
+                                            "subjectGrades": updated_student['subjectGrades']
                                         }
                                         
                                         streaming_callback(complete_record, students_processed)
@@ -534,35 +542,30 @@ def parse_jntuk_pdf(file_path, streaming_callback=None):
             except Exception:
                 pass
 
-    # Convert results to final format with SGPA calculation
+    # Convert results to final format with correct CGPA calculation
     final_results = []
-    grade_points = {
-        'S': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 
-        'C': 5, 'D': 4, 'F': 0, 'MP': 0, 'ABSENT': 0
-    }
     
     for htno, student_data in results.items():
         if student_data.get('subjectGrades'):
-            # Calculate SGPA
-            total_points = 0
-            total_credits = 0
-            
-            for subject in student_data['subjectGrades']:
-                grade = subject.get('grade', 'F')
-                credits = subject.get('credits', 0)
-                points = grade_points.get(grade, 0)
-                total_points += points * credits
-                total_credits += credits
-            
-            sgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
+            # Use correct CGPA calculation
+            temp_student = {
+                'student_id': student_data['student_id'],
+                'subjectGrades': student_data['subjectGrades'],
+                'semester': student_data['semester'],
+                'university': student_data['university'],
+                'upload_date': student_data['upload_date']
+            }
+            updated_student = update_student_with_correct_cgpa(temp_student)
             
             final_results.append({
                 "student_id": student_data['student_id'],
                 "semester": student_data['semester'],
                 "university": student_data['university'],
                 "upload_date": student_data['upload_date'],
-                "sgpa": sgpa,
-                "subjectGrades": student_data['subjectGrades']
+                "sgpa": updated_student['sgpa'],
+                "regulation": updated_student.get('regulation', 'R20'),
+                "grade_classification": updated_student.get('grade_classification', ''),
+                "subjectGrades": updated_student['subjectGrades']
             })
 
     total_time = time.time() - start_time

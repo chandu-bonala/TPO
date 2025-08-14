@@ -1,4 +1,5 @@
 import os
+import sys
 import secrets
 import logging
 import traceback
@@ -21,24 +22,35 @@ logger = logging.getLogger(__name__)
 # -----------------------------------------------------------------------------
 import magic  # Make sure you have python-magic-bin installed (on Windows)
 
-# Initialize Firebase before importing blueprints
-import firebase_admin
-from firebase_admin import credentials, firestore, storage
-
-# Check if Firebase is already initialized
-if not firebase_admin._apps:
-    try:
-        # Try to load service account
-        if os.path.exists('serviceAccount.json'):
-            cred = credentials.Certificate('serviceAccount.json')
-            firebase_admin.initialize_app(cred, {
-                'storageBucket': 'plant-ec218.firebasestorage.app'
-            })
-            logger.info("Firebase initialized with service account")
-        else:
-            logger.warning("serviceAccount.json not found - Firebase features disabled")
-    except Exception as e:
-        logger.warning(f"Firebase initialization failed: {e}")
+# -----------------------------------------------------------------------------
+# Optimized Firebase setup
+# -----------------------------------------------------------------------------
+try:
+    from firebase_config import (
+        get_firebase_client, 
+        initialize_firebase, 
+        FRONTEND_FIREBASE_CONFIG,
+        performance_monitor
+    )
+    
+    # Initialize optimized Firebase client
+    FIREBASE_AVAILABLE = initialize_firebase()
+    if FIREBASE_AVAILABLE:
+        firebase_client = get_firebase_client()
+        db = firebase_client.db
+        bucket = firebase_client.bucket
+        logger.info("High-performance Firebase client initialized successfully")
+    else:
+        db = None
+        bucket = None
+        logger.warning("Firebase client initialization failed")
+        
+except ImportError as e:
+    logger.error(f"Failed to import Firebase configuration: {e}")
+    FIREBASE_AVAILABLE = False
+    db = None
+    bucket = None
+    firebase_client = None
 
 # Import Blueprints (after Firebase initialization)
 from notices import notices
@@ -51,51 +63,158 @@ from parser.parser_autonomous import parse_autonomous_pdf
 from batch_pdf_processor import process_single_pdf
 
 # -----------------------------------------------------------------------------
-# Flask app setup
+# TNP CGPA Calculation Logic
 # -----------------------------------------------------------------------------
+
+# Grade to point mapping for JNTUK (R20 and R23 regulations)
+GRADE_POINTS = {
+    'S': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6,
+    'C+': 5, 'C': 4, 'D': 3, 'F': 0, 'MP': 0, 'ABSENT': 0, 'W': 0,
+    'O': 10  # For R20 regulation
+}
+
+def calculate_student_cgpa_consolidated(student_data):
+    """Calculate CGPA for a student based on their subject grades across ALL semesters"""
+    try:
+        student_id = student_data.get('student_id', 'unknown')
+        subject_grades = student_data.get('subjectGrades', [])
+        if not subject_grades:
+            return 0.0, 0
+        
+        total_points = 0
+        total_credits = 0
+        backlogs = 0
+        
+        # Group subjects by code to handle duplicates (pick best grade)
+        subject_best_grades = {}
+        
+        for subject in subject_grades:
+            subject_code = subject.get('code', '')
+            grade = subject.get('grade', 'F')
+            credits = float(subject.get('credits', 3.0))  # Default 3 credits
+            
+            # Get grade points
+            grade_points = GRADE_POINTS.get(grade.upper(), 0)
+            
+            # Track best grade for duplicate subjects
+            if subject_code not in subject_best_grades:
+                subject_best_grades[subject_code] = {
+                    'grade': grade,
+                    'grade_points': grade_points,
+                    'credits': credits
+                }
+            else:
+                # Keep the better grade
+                if grade_points > subject_best_grades[subject_code]['grade_points']:
+                    subject_best_grades[subject_code] = {
+                        'grade': grade,
+                        'grade_points': grade_points,
+                        'credits': credits
+                    }
+        
+        # Calculate CGPA and count backlogs from best grades only
+        for subject_code, subject_info in subject_best_grades.items():
+            grade_points = subject_info['grade_points']
+            credits = subject_info['credits']
+            
+            total_points += grade_points * credits
+            total_credits += credits
+            
+            # Count backlogs (F, MP, ABSENT, W grades)
+            if grade_points == 0:
+                backlogs += 1
+        
+        # Calculate CGPA
+        cgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
+        
+        return cgpa, backlogs
+        
+    except Exception as e:
+        logger.error(f"Error calculating CGPA for student {student_data.get('student_id', 'unknown')}: {e}")
+        return 0.0, 0
+
+def detect_regulation(student_id):
+    """Detect regulation based on student ID"""
+    try:
+        if len(student_id) >= 2:
+            year_prefix = student_id[:2]
+            if year_prefix >= '23':
+                return 'R23'
+            elif year_prefix >= '20':
+                return 'R20'
+            elif year_prefix >= '17':
+                return 'R17'
+            else:
+                return 'R16'
+    except:
+        pass
+    return 'R20'  # Default
+
+# -----------------------------------------------------------------------------
+# High-Performance Flask app setup
+# -----------------------------------------------------------------------------
+
+# Configure Flask for high performance
 app = Flask(__name__)
-app.secret_key = 'your-secret-key-change-in-production'  # Required for sessions
-CORS(app)  # Enable CORS for all routes
-app.register_blueprint(notices)
+
+# Production-ready configuration
+app.config.update(
+    SECRET_KEY=os.environ.get('SECRET_KEY', 'your-secret-key-change-in-production'),
+    
+    # Performance optimizations
+    SEND_FILE_MAX_AGE_DEFAULT=31536000,  # 1 year cache for static files
+    MAX_CONTENT_LENGTH=50 * 1024 * 1024,  # 50MB max file upload
+    
+    # Session configuration
+    SESSION_COOKIE_SECURE=False,  # Set to True in production with HTTPS
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    PERMANENT_SESSION_LIFETIME=3600,  # 1 hour
+    
+    # JSON configuration
+    JSON_SORT_KEYS=False,
+    JSONIFY_PRETTYPRINT_REGULAR=False,
+    
+    # Database connection pooling
+    SQLALCHEMY_ENGINE_OPTIONS={
+        'pool_pre_ping': True,
+        'pool_recycle': 300,
+        'pool_size': 10,
+        'max_overflow': 20
+    } if 'SQLALCHEMY_DATABASE_URI' in os.environ else {}
+)
+CORS(app)
+
+# Only login/auth and TNP routes remain
+
+# Optimized Firebase configuration for frontend
+try:
+    from firebase_config import FRONTEND_FIREBASE_CONFIG
+    FIREBASE_CONFIG = FRONTEND_FIREBASE_CONFIG
+except ImportError:
+    # Fallback configuration
+    FIREBASE_CONFIG = {
+        "apiKey": "AIzaSyBYY_k5TK-OaQnkc82w-lxJ54bJGqcWZI4",
+        "authDomain": "plant-ec218.firebaseapp.com", 
+        "projectId": "plant-ec218",
+        "storageBucket": "plant-ec218.appspot.com",
+        "messagingSenderId": "451074734549",
+        "appId": "1:451074734549:web:abc123def456"
+    }
 
 @app.route('/')
-def index():
-    try:
-        # Check if user is authenticated
-        if 'user_token' not in session:
-            return redirect(url_for('admin_login'))
-        return render_template('index_new.html')
-    except Exception as e:
-        logger.error(f"Error rendering index: {e}")
-        return jsonify({"error": "Failed to load index"}), 500
-
-@app.route('/dashboard')
-def dashboard():
-    try:
-        return render_template('dashboard.html')
-    except Exception as e:
-        logger.error(f"Error rendering dashboard: {e}")
-        return jsonify({"error": "Failed to load dashboard"}), 500
-
-# Firebase configuration for frontend
-FIREBASE_CONFIG = {
-    "apiKey": "AIzaSyBYY_k5TK-OaQnkc82w-lxJ54bJGqcWZI4",
-    "authDomain": "plant-ec218.firebaseapp.com", 
-    "projectId": "plant-ec218",
-    "storageBucket": "plant-ec218.appspot.com",
-    "messagingSenderId": "451074734549",
-    "appId": "1:451074734549:web:abc123def456"
-}
+def root():
+    # Always redirect to login if not authenticated, else to TNP
+    if 'user_token' not in session:
+        return redirect(url_for('admin_login'))
+    return redirect(url_for('training_placement'))
 
 @app.route('/admin')
 def admin_login():
     try:
-        # Check if forced login or logout parameter
         force_login = request.args.get('force') == 'true'
-        
-        # Check if already authenticated (unless forced)
         if 'user_token' in session and not force_login:
-            return redirect(url_for('index'))
+            return redirect(url_for('training_placement'))
         return render_template('login.html', firebase_config=FIREBASE_CONFIG)
     except Exception as e:
         logger.error(f"Error rendering login page: {e}")
@@ -138,9 +257,9 @@ def verify_auth():
         logger.error(f"Auth verification error: {e}")
         return jsonify({'error': 'Authentication failed'}), 401
 
+
 @app.route('/logout')
 def logout():
-    """Logout user and clear session"""
     session.clear()
     return redirect(url_for('admin_login'))
 
@@ -166,16 +285,281 @@ def upload_page():
         logger.error(f"Error rendering upload page: {e}")
         return jsonify({"error": "Failed to load upload page"}), 500
 
+
+# TNP page (main page after login) - redirect to TNP-only app
 @app.route('/training-placement')
 def training_placement():
+    # Check authentication
+    if 'user_token' not in session:
+        return redirect(url_for('admin_login'))
+    
+    # Redirect to the TNP-only app running on port 5001
+    return redirect('http://127.0.0.1:5001/training-placement')
+
+# API to get students by register number range with aggregated CGPA
+@app.route('/api/tnp/register-range', methods=['GET'])
+def tnp_register_range():
+    start = request.args.get('start', '').strip().upper()
+    end = request.args.get('end', '').strip().upper()
+    
+    logger.info(f"TNP API called with range: {start} to {end}")
+    
+    if not start or not end:
+        logger.error("Missing start or end register number")
+        return jsonify({'error': 'Missing start or end register number'}), 400
+    
     try:
-        # Check if user is authenticated
-        if 'user_token' not in session:
-            return redirect(url_for('admin_login'))
-        return render_template('training_placement.html')
+        # Collect student records from all JSON files in data/
+        data_dir = Path('data')
+        logger.info(f"Looking for data files in: {data_dir.absolute()}")
+        
+        student_records = {}  # student_id -> list of semester records
+        file_count = 0
+        
+        for json_file in data_dir.glob('*.json'):
+            file_count += 1
+            logger.info(f"Processing file: {json_file}")
+            try:
+                with open(json_file, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    students_in_file = len(data.get('students', []))
+                    logger.info(f"Found {students_in_file} students in {json_file}")
+                    
+                    for student in data.get('students', []):
+                        student_id = student.get('student_id', '').strip().upper()
+                        # Check if student ID is in the exact range
+                        if start <= student_id <= end:
+                            if student_id not in student_records:
+                                student_records[student_id] = []
+                            student_records[student_id].append(student)
+                            logger.info(f"Added student {student_id} to results")
+            except Exception as e:
+                logger.warning(f"Could not read {json_file}: {e}")
+        
+        logger.info(f"Processed {file_count} files, found {len(student_records)} students in range")
+        
+        # If no students found in range, return empty but valid response
+        if not student_records:
+            logger.warning(f"No students found in range {start} to {end}")
+            return jsonify({
+                'students': [], 
+                'count': 0,
+                'range': f"{start} to {end}",
+                'message': f'No students found in range {start} to {end}'
+            })
+        
+        # Aggregate data for each student in range
+        aggregated_students = []
+        
+        for student_id, records in student_records.items():
+            # Extract branch from student ID
+            branch_code = student_id[5:7] if len(student_id) >= 7 else ''
+            branch_names = {
+                'A1': 'Computer Science', 'A2': 'Electrical', 'A3': 'Mechanical',
+                'A4': 'Civil', 'A5': 'Electronics', 'A6': 'Chemical', 'A7': 'IT',
+                'A8': 'Biotechnology', 'A9': 'Aeronautical', 'B1': 'ECE', 'B2': 'EEE'
+            }
+            student_branch = branch_names.get(branch_code, branch_code)
+            
+            # Calculate overall CGPA from all semesters
+            total_credits = 0
+            total_grade_points = 0
+            backlogs_count = 0
+            semesters_completed = len(records)
+            
+            for record in records:
+                sgpa = record.get('sgpa', 0.0)
+                subjects = record.get('subjectGrades', [])
+                
+                semester_credits = 0
+                semester_grade_points = 0
+                
+                for subject in subjects:
+                    credits = subject.get('credits', 0.0)
+                    grade = subject.get('grade', '')
+                    
+                    # Count backlogs
+                    if grade in ['F', 'ABSENT', 'MALPRACTICE']:
+                        backlogs_count += 1
+                    
+                    # Grade to points mapping
+                    grade_points = {
+                        'O': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 'C': 5, 'D': 4
+                    }.get(grade, 0)
+                    
+                    if credits > 0:
+                        semester_credits += credits
+                        semester_grade_points += grade_points * credits
+                
+                # If no subject-wise data, use SGPA
+                if semester_credits == 0 and sgpa > 0:
+                    semester_credits = 22  # Assume standard credits
+                    semester_grade_points = sgpa * semester_credits
+                
+                total_credits += semester_credits
+                total_grade_points += semester_grade_points
+            
+            # Calculate overall CGPA
+            cgpa = round(total_grade_points / total_credits, 2) if total_credits > 0 else 0.0
+            
+            # Determine eligibility
+            is_eligible = cgpa >= 6.0 and backlogs_count <= 5
+            needs_training = cgpa < 7.0 or backlogs_count > 2
+            
+            aggregated_students.append({
+                'student_id': student_id,
+                'branch': branch_code,
+                'branch_name': student_branch,
+                'cgpa': cgpa,
+                'backlogs': backlogs_count,
+                'semesters_completed': semesters_completed,
+                'eligible': is_eligible,
+                'needs_training': needs_training
+            })
+        
+        # Sort by student ID for consistent ordering
+        aggregated_students.sort(key=lambda x: x['student_id'])
+        
+        return jsonify({
+            'students': aggregated_students, 
+            'count': len(aggregated_students),
+            'range': f"{start} to {end}"
+        })
+        
     except Exception as e:
-        logger.error(f"Error rendering training placement page: {e}")
-        return jsonify({"error": "Failed to load training placement page"}), 500
+        logger.error(f"Error in register range API: {e}")
+        return jsonify({'error': f'Server error: {str(e)}'}), 500
+
+# API for placement students analysis with CGPA calculation from all semesters
+@app.route('/api/placement/students-analysis', methods=['GET'])
+def placement_students_analysis():
+    try:
+        # Get filter parameters
+        min_cgpa = request.args.get('min_cgpa', type=float)
+        max_backlogs = request.args.get('max_backlogs', type=int)
+        branch = request.args.get('branch', '').strip()
+        eligibility = request.args.get('eligibility', '').strip()
+        
+        # Collect all student records from JSON files
+        data_dir = Path('data')
+        student_records = {}  # student_id -> list of semester records
+        
+        for json_file in data_dir.glob('*.json'):
+            try:
+                with open(json_file, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    for student in data.get('students', []):
+                        student_id = student.get('student_id', '')
+                        if student_id:
+                            if student_id not in student_records:
+                                student_records[student_id] = []
+                            student_records[student_id].append(student)
+            except Exception as e:
+                logger.warning(f"Could not read {json_file}: {e}")
+        
+        # Calculate aggregated data for each student
+        analyzed_students = []
+        
+        for student_id, records in student_records.items():
+            # Extract branch from student ID (format: YYB81AXXXX where XX is branch code)
+            branch_code = student_id[5:7] if len(student_id) >= 7 else ''
+            branch_names = {
+                'A1': 'Computer Science', 'A2': 'Electrical', 'A3': 'Mechanical',
+                'A4': 'Civil', 'A5': 'Electronics', 'A6': 'Chemical', 'A7': 'IT',
+                'A8': 'Biotechnology', 'A9': 'Aeronautical', 'B1': 'ECE', 'B2': 'EEE'
+            }
+            student_branch = branch_names.get(branch_code, branch_code)
+            
+            # Apply branch filter
+            if branch and branch != branch_code:
+                continue
+            
+            # Calculate overall CGPA from all semesters
+            total_credits = 0
+            total_grade_points = 0
+            backlogs_count = 0
+            semesters_completed = len(records)
+            
+            for record in records:
+                sgpa = record.get('sgpa', 0.0)
+                subjects = record.get('subjectGrades', [])
+                
+                # Count credits and grade points for CGPA calculation
+                semester_credits = 0
+                semester_grade_points = 0
+                
+                for subject in subjects:
+                    credits = subject.get('credits', 0.0)
+                    grade = subject.get('grade', '')
+                    
+                    # Count backlogs (F grades or similar)
+                    if grade in ['F', 'ABSENT', 'MALPRACTICE']:
+                        backlogs_count += 1
+                    
+                    # Grade to points mapping
+                    grade_points = {
+                        'O': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 'C': 5, 'D': 4
+                    }.get(grade, 0)
+                    
+                    if credits > 0:
+                        semester_credits += credits
+                        semester_grade_points += grade_points * credits
+                
+                # If no subject-wise data, use SGPA
+                if semester_credits == 0 and sgpa > 0:
+                    # Assume average credits per semester (typically 20-25)
+                    semester_credits = 22
+                    semester_grade_points = sgpa * semester_credits
+                
+                total_credits += semester_credits
+                total_grade_points += semester_grade_points
+            
+            # Calculate overall CGPA
+            cgpa = round(total_grade_points / total_credits, 2) if total_credits > 0 else 0.0
+            
+            # Apply CGPA filter
+            if min_cgpa is not None and cgpa < min_cgpa:
+                continue
+            
+            # Apply backlogs filter
+            if max_backlogs is not None and backlogs_count > max_backlogs:
+                continue
+            
+            # Determine eligibility (common criteria: CGPA >= 6.0 and backlogs <= 5)
+            is_eligible = cgpa >= 6.0 and backlogs_count <= 5
+            
+            # Apply eligibility filter
+            if eligibility == 'eligible' and not is_eligible:
+                continue
+            elif eligibility == 'not-eligible' and is_eligible:
+                continue
+            
+            # Determine training need
+            needs_training = cgpa < 7.0 or backlogs_count > 2
+            
+            analyzed_students.append({
+                'student_id': student_id,
+                'branch': branch_code,
+                'branch_name': student_branch,
+                'cgpa': cgpa,
+                'backlogs': backlogs_count,
+                'semesters_completed': semesters_completed,
+                'eligible': is_eligible,
+                'needs_training': needs_training
+            })
+        
+        # Sort by CGPA descending
+        analyzed_students.sort(key=lambda x: x['cgpa'], reverse=True)
+        
+        return jsonify({
+            'success': True,
+            'students': analyzed_students,
+            'total_count': len(analyzed_students)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error in placement students analysis: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/notifications')
 def notifications_management():
@@ -189,21 +573,7 @@ def notifications_management():
         return jsonify({"error": "Failed to load notifications page"}), 500
 
 # -----------------------------------------------------------------------------
-# Firebase variables and setup
-# -----------------------------------------------------------------------------
-try:
-    db = firestore.client()
-    bucket = storage.bucket()
-    FIREBASE_AVAILABLE = True
-    logger.info("Firebase Firestore and Storage clients initialized")
-except Exception as e:
-    logger.warning(f"Firebase client initialization failed: {e}")
-    db = None
-    bucket = None
-    FIREBASE_AVAILABLE = False
-
-# -----------------------------------------------------------------------------
-# Firebase helper functions
+# Firebase helper functions (using optimized client)
 # -----------------------------------------------------------------------------
 def save_to_firebase(student_results, year, semesters, exam_types, format_type, doc_id, upload_id=None):
     """Save parsed results to Firebase Firestore with progress tracking"""
@@ -253,6 +623,7 @@ def save_to_firebase(student_results, year, semesters, exam_types, format_type, 
                 continue
             
             # Add metadata to student record
+            from firebase_admin import firestore as fb_firestore
             student_data.update({
                 'year': year,
                 'semester': detected_semester,
@@ -262,7 +633,7 @@ def save_to_firebase(student_results, year, semesters, exam_types, format_type, 
                 'format': format_type,
                 'uploadId': doc_id,
                 'attempts': 0,
-                'uploadedAt': firestore.SERVER_TIMESTAMP,
+                'uploadedAt': fb_firestore.SERVER_TIMESTAMP,
                 'supplyExamTypes': [],
                 'isSupplyOnly': False
             })
@@ -1232,10 +1603,153 @@ def process_upload_background(file_path, format_type, exam_type, original_filena
 
 
 # -----------------------------------------------------------------------------
-# Run server if script is run directly
+# Performance Monitoring and Optimization Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/system/health', methods=['GET'])
+def system_health():
+    """System health check endpoint"""
+    try:
+        health_status = {
+            'status': 'healthy',
+            'timestamp': datetime.now().isoformat(),
+            'version': '2.0.0',
+            'firebase': {
+                'available': FIREBASE_AVAILABLE,
+                'stats': firebase_client.get_stats() if FIREBASE_AVAILABLE and firebase_client else None
+            },
+            'system': {
+                'python_version': f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+                'platform': os.name,
+                'memory_usage': 'Available' if hasattr(os, 'getloadavg') else 'N/A'
+            }
+        }
+        
+        # Test Firebase connection
+        if FIREBASE_AVAILABLE and firebase_client:
+            try:
+                # Quick test query
+                test_collection = firebase_client.db.collection('health_check').limit(1)
+                list(test_collection.stream())
+                health_status['firebase']['connection'] = 'ok'
+            except Exception as e:
+                health_status['firebase']['connection'] = f'error: {str(e)}'
+                health_status['status'] = 'degraded'
+        
+        return jsonify(health_status)
+    except Exception as e:
+        return jsonify({
+            'status': 'error',
+            'error': str(e),
+            'timestamp': datetime.now().isoformat()
+        }), 500
+
+@app.route('/api/system/performance', methods=['GET'])
+def performance_stats():
+    """Get performance statistics"""
+    try:
+        from firebase_config import get_performance_stats
+        
+        stats = {
+            'firebase_operations': get_performance_stats(),
+            'system': {
+                'uptime': 'Available',
+                'requests_served': 'Available'
+            },
+            'timestamp': datetime.now().isoformat()
+        }
+        
+        return jsonify(stats)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/system/optimize-cache', methods=['POST'])
+def optimize_cache():
+    """Clear and optimize system cache"""
+    try:
+        # Clear Firebase collection cache
+        if FIREBASE_AVAILABLE and firebase_client:
+            firebase_client.get_collection_ref.cache_clear()
+        
+        import gc
+        gc.collect()
+        
+        return jsonify({
+            'status': 'success',
+            'message': 'Cache optimized successfully',
+            'timestamp': datetime.now().isoformat()
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# -----------------------------------------------------------------------------
+# High-Performance Error Handlers
+# -----------------------------------------------------------------------------
+
+@app.errorhandler(404)
+def not_found(error):
+    """Optimized 404 handler"""
+    return jsonify({'error': 'Not found', 'status': 404}), 404
+
+@app.errorhandler(500)
+def internal_error(error):
+    """Optimized 500 handler"""
+    logger.error(f"Internal server error: {error}")
+    return jsonify({'error': 'Internal server error', 'status': 500}), 500
+
+@app.errorhandler(413)
+def request_entity_too_large(error):
+    """File too large handler"""
+    return jsonify({'error': 'File too large (max 50MB)', 'status': 413}), 413
+
+# -----------------------------------------------------------------------------
+# Performance Middleware
+# -----------------------------------------------------------------------------
+
+@app.before_request
+def before_request():
+    """Performance logging middleware"""
+    request.start_time = time.time()
+
+@app.after_request
+def after_request(response):
+    """Response optimization middleware"""
+    # Add performance headers
+    if hasattr(request, 'start_time'):
+        duration = time.time() - request.start_time
+        response.headers['X-Response-Time'] = f"{duration:.3f}s"
+    
+    # Add security headers
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['X-XSS-Protection'] = '1; mode=block'
+    
+    # Cache control for static files
+    if request.endpoint == 'static':
+        response.cache_control.public = True
+        response.cache_control.max_age = 31536000  # 1 year
+    
+    return response
+
+# -----------------------------------------------------------------------------
+# Run server with optimized settings
 # -----------------------------------------------------------------------------
 if __name__ == "__main__":
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    import sys
+    
+    # Performance logging
+    logger.info("Starting high-performance Result Analysis server...")
+    logger.info(f"Firebase available: {FIREBASE_AVAILABLE}")
+    logger.info(f"Python version: {sys.version}")
+    
+    # Run with optimized settings
+    app.run(
+        host='0.0.0.0', 
+        port=int(os.environ.get('PORT', 5000)),
+        debug=os.environ.get('DEBUG', 'True').lower() == 'true',
+        threaded=True,  # Enable threading for better performance
+        use_reloader=False if os.environ.get('PRODUCTION') else True
+    )
 
 
 #Copyright (c) 2023 Nene
